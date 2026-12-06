@@ -11,12 +11,18 @@ import CoreData
 @Observable
 class WSSettingsViewModel {
   private let workspaceRepository: WorkspaceRepository
-  
-  init(workspaceRepository: WorkspaceRepository) {
+  private let exportUsecase: ExportWorkspaceUsecase
+
+  init(
+    workspaceRepository: WorkspaceRepository,
+    exportUsecase: ExportWorkspaceUsecase
+  ) {
     self.workspaceRepository = workspaceRepository
+    self.exportUsecase = exportUsecase
   }
-  
+
   var deleteState: ViewState<Void> = ViewState.idle()
+  var exportState: ViewState<Void> = ViewState.idle()
   var events: ViewEvent<WSSettingsEvents> = .init(
     isError: false,
     data: nil
@@ -24,18 +30,39 @@ class WSSettingsViewModel {
   
   func deleteWorkspace(id: UUID) {
     deleteState = .loading()
-    
+
     Task {
       do {
         try await workspaceRepository.delete(id: id)
-        deleteState = .success(data: ())
-        events = .push(WSSettingsEvents.deleted)
+        await MainActor.run {
+          deleteState = .success(data: ())
+          events = .push(WSSettingsEvents.deleted)
+        }
       } catch {
-        deleteState = .failure(error: "Unable to delete workspace")
-        
+        await MainActor.run {
+          deleteState = .failure(error: "Unable to delete workspace")
+        }
+
         try? await Task.sleep(nanoseconds: 4_000_000_000)
-        deleteState = .idle()
+        await MainActor.run {
+          deleteState = .idle()
+        }
       }
+    }
+  }
+
+  func exportJSON(workspaceId: UUID, workspaceName: String) async throws -> (json: String, filename: String) {
+    await MainActor.run { exportState = .loading() }
+    do {
+      let json = try await exportUsecase.exportJSON(workspaceId: workspaceId)
+      let filename = exportUsecase.suggestedFilename(for: workspaceName)
+      await MainActor.run { exportState = .success(data: ()) }
+      return (json, filename)
+    } catch {
+      let message = (error as? LocalizedError)?.errorDescription
+        ?? "Couldn't export this workspace."
+      await MainActor.run { exportState = .failure(error: message) }
+      throw error
     }
   }
 }

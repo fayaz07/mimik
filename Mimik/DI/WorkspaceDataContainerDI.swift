@@ -33,4 +33,34 @@ extension Container {
   var switchDefLangUsecase: Factory<SwitchDefaultLanguageUsecase> {
     self { SwitchDefaultLanguageUsecase(repo: self.workspaceRepository()) }
   }
+
+  var workspaceSnapshotLocalSource: Factory<WorkspaceSnapshotLocalDataSource> {
+    self { WorkspaceSnapshotLocalDataSource(context: self.managedObjectContext()) }
+  }
+
+  var workspaceSnapshotRepository: Factory<WorkspaceSnapshotRepository> {
+    self {
+      WorkspaceSnapshotRepositoryImpl(localSource: self.workspaceSnapshotLocalSource())
+    }
+  }
+
+  var exportWorkspaceUsecase: Factory<ExportWorkspaceUsecase> {
+    self {
+      ExportWorkspaceUsecase(
+        workspaceRepository: self.workspaceRepository(),
+        appsRepository: self.appsRepository(),
+        languagesRepository: self.workspaceLangRepo(),
+        translationRepository: self.trslnRepo()
+      )
+    }
+  }
+
+  var importWorkspaceUsecase: Factory<ImportWorkspaceUsecase> {
+    self {
+      ImportWorkspaceUsecase(
+        workspaceRepository: self.workspaceRepository(),
+        snapshotRepository: self.workspaceSnapshotRepository()
+      )
+    }
+  }
 }

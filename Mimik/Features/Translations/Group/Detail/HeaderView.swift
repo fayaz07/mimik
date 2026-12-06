@@ -6,6 +6,7 @@
 //
 import SwiftUI
 import Factory
+import Flow
 
 struct GroupBreadcrumb : View {
 
@@ -39,10 +40,12 @@ struct GroupBreadcrumb : View {
   @Injected(\.deleteTrslnGroupUsecase) private var deleteUsecase: DeleteTranslationGroupUsecase
 
   var body: some View {
-    HStack(alignment: .top) {
+    HStack(alignment: .top, spacing: 16) {
       headerLeftSection()
-      Spacer()
-      headerRightSection()
+        .layoutPriority(1)
+
+      headerActionsFlow()
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
     .padding(.all, 20)
     .background(
@@ -73,8 +76,14 @@ struct GroupBreadcrumb : View {
     }
   }
 
-  func headerRightSection() -> some View {
-    return HStack(spacing: 10) {
+  @ViewBuilder
+  func headerActionsFlow() -> some View {
+    HFlow(
+      horizontalAlignment: .trailing,
+      verticalAlignment: .center,
+      horizontalSpacing: 10,
+      verticalSpacing: 10
+    ) {
       if !allApps.isEmpty {
         appFilterPicker
       }

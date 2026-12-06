@@ -18,7 +18,8 @@ struct WSSettingsScreen: View {
     self.data = data
     self._viewModel = State(
       wrappedValue: WSSettingsViewModel(
-        workspaceRepository: Container.shared.workspaceRepository.resolve()
+        workspaceRepository: Container.shared.workspaceRepository.resolve(),
+        exportUsecase: Container.shared.exportWorkspaceUsecase.resolve()
       )
     )
   }
@@ -32,15 +33,73 @@ struct WSSettingsScreen: View {
     .navigationTitle("Settings - \(data.name)")
   }
   
+  @State private var showExportSuccess = false
+
   var content: some View {
     ZStack {
-      deleteView()
-      
+      VStack(alignment: .leading, spacing: 32) {
+        backupView()
+        deleteView()
+        Spacer()
+      }
+
       if viewModel.deleteState.hasError {
         Snackbar(text: viewModel.deleteState.error!, show: true)
       }
+      Snackbar(text: "Workspace exported", show: showExportSuccess)
     }
     .padding(16)
+  }
+
+  func backupView() -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Backup")
+        .font(.title)
+      Text(
+        "Export a JSON snapshot of this workspace (schema version \(MimikWorkspaceExportSchema.currentVersion)) to back up or move it to another Mac."
+      )
+      .font(.body)
+      .foregroundStyle(.secondary)
+
+      if let error = viewModel.exportState.error, viewModel.exportState.hasError {
+        Text(error)
+          .font(.caption)
+          .foregroundColor(AppColors.danger)
+      }
+
+      FilledButton(
+        text: "Export workspace…",
+        loading: viewModel.exportState.loading,
+        onTap: exportWorkspace
+      )
+    }
+  }
+
+  private func exportWorkspace() {
+    Task {
+      do {
+        let payload = try await viewModel.exportJSON(
+          workspaceId: data.id,
+          workspaceName: data.name
+        )
+        WorkspaceBackupFilePanels.saveExport(
+          json: payload.json,
+          suggestedFilename: payload.filename
+        ) { result in
+          switch result {
+          case .success:
+            showExportSuccess = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+              showExportSuccess = false
+            }
+          case .failure:
+            viewModel.exportState = .failure(error: "Couldn't save the file.")
+          }
+        }
+      } catch {
+        // exportState updated in view model
+      }
+    }
   }
   
   func deleteView() -> some View {
@@ -84,11 +143,9 @@ struct WSSettingsScreen: View {
               break
           }
       }
-
-      Spacer()
     }
   }
-  
+
   private func onDeleteWorkspace() {
     viewModel.deleteWorkspace(id: data.id)
   }

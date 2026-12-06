@@ -7,6 +7,7 @@
 
 import SwiftUI
 import CoreData
+import Flow
 
 private let _columns : [GridItem] = [
   GridItem(.fixed(30), alignment: .trailing),
@@ -14,7 +15,7 @@ private let _columns : [GridItem] = [
   GridItem(.flexible(minimum: 100), alignment: .leading),
   GridItem(.flexible(minimum: 40), alignment: .leading),
   GridItem(.flexible(minimum: 40), alignment: .leading),
-  GridItem(.flexible(minimum: 40), alignment: .center)
+  GridItem(.flexible(minimum: 160), alignment: .center)
 ]
 
 struct AddedLanguages: View {
@@ -39,7 +40,10 @@ struct AddedLanguages: View {
           Text("Name").bold().padding(.vertical, 5)
           Text("Direction").bold().padding(.vertical, 5)
           Text("Author").bold().padding(.vertical, 5)
-          Text("Actions").bold().padding(.vertical, 5)
+          Text("Actions")
+            .bold()
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 5)
         }
         Divider()
         
@@ -75,22 +79,31 @@ struct AddedLanguages: View {
       Text(ParseAuthorDTO(from: item.author).name)
         .padding(.vertical, 5)
       
-      HStack {
-        if !isDefault {
+      if !isDefault {
+        HFlow(
+          horizontalAlignment: .center,
+          verticalAlignment: .center,
+          horizontalSpacing: 8,
+          verticalSpacing: 8
+        ) {
           Button(item.active ? "Disable" : "Enable") {
             onToggleActiveStatus(item.id)
           }
           .buttonStyle(.bordered)
           .tint(item.active ? .red : .green)
-          .padding(.vertical, 5)
 
           Button("Set as Default") {
             onSwitchDefault(item.code)
           }
           .buttonStyle(.bordered)
           .tint(.blue)
-          .padding(.vertical, 5)
         }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.vertical, 5)
+      } else {
+        Color.clear
+          .frame(maxWidth: .infinity, minHeight: 1)
+          .padding(.vertical, 5)
       }
     }
     .background(index.isMultiple(of: 2)
