@@ -58,7 +58,7 @@ struct WorkspaceDetailScreen: View {
   
   func WorkspaceNavView(data: WorkspaceDTO) -> some View {
     NavigationSplitView {
-      List(routes, id: \.self, selection: $selectedTab) { route in
+      List(routes.filter(\.showsInSidebar), id: \.self, selection: $selectedTab) { route in
         Label(route.title(), systemImage: route.iconName())
       }
     } detail: {

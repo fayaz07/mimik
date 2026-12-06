@@ -16,6 +16,16 @@ enum WorkspaceDetailRoute: Hashable {
 }
 
 extension WorkspaceDetailRoute {
+  /// When `false`, the route stays wired in the detail `switch` but is omitted from the sidebar.
+  var showsInSidebar: Bool {
+    switch self {
+    case .variables, .users:
+      return false
+    default:
+      return true
+    }
+  }
+
   func title() -> String {
     switch self {
       case .dashboard:
