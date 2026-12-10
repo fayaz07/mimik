@@ -143,7 +143,9 @@ struct AddAppCardView: View {
     defLang: "en",
     createdAt: Date(),
     updatedAt: Date(),
-    lastAccessed: Date()
+    lastAccessed: Date(),
+    vcsRootPath: nil,
+    vcsLastCommittedContentHash: nil
   )
   
   VStack {

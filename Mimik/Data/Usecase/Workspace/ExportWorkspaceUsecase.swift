@@ -118,6 +118,22 @@ final class ExportWorkspaceUsecase {
     return try WorkspaceSnapshotCodec.encodeToString(snapshot)
   }
 
+  /// Repository export: stable `exportedAt` so Git only tracks real content changes.
+  func exportForRepository(workspaceId: UUID) async throws -> WorkspaceSnapshotFile {
+    let snapshot = try await export(workspaceId: workspaceId)
+    return WorkspaceSnapshotFile(
+      schemaVersion: snapshot.schemaVersion,
+      format: snapshot.format,
+      exportedAt: Date(timeIntervalSince1970: 0),
+      workspace: snapshot.workspace,
+      languages: snapshot.languages,
+      apps: snapshot.apps,
+      translationGroups: snapshot.translationGroups,
+      translationKeys: snapshot.translationKeys,
+      translationValues: snapshot.translationValues
+    )
+  }
+
   func suggestedFilename(for workspaceName: String) -> String {
     let sanitized =
       workspaceName

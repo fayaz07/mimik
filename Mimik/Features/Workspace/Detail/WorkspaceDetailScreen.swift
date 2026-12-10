@@ -31,6 +31,7 @@ struct WorkspaceDetailScreen: View {
     .apps,
     .languages,
     .translations,
+    .versionControl,
     .variables,
     .users,
     .settings
@@ -73,6 +74,8 @@ struct WorkspaceDetailScreen: View {
           WSLanguagesScreen(data: data)
         case .translations:
           WSTranslationsScreen(data: data)
+        case .versionControl:
+          WSVersionControlScreen(data: data)
         case .users:
           WSUsersScreen(data: data)
         case .settings:

@@ -11,6 +11,7 @@ enum WorkspaceDetailRoute: Hashable {
   case variables
   case languages
   case translations
+  case versionControl
   case users
   case settings
 }
@@ -38,6 +39,8 @@ extension WorkspaceDetailRoute {
         return "Languages"
       case .translations:
         return "Translations"
+      case .versionControl:
+        return "Version Control"
       case .users:
         return "Users"
       case .settings:
@@ -57,6 +60,8 @@ extension WorkspaceDetailRoute {
         return "globe"
       case .translations:
         return "translate"
+      case .versionControl:
+        return "arrow.triangle.branch"
       case .users:
         return "person.2"
       case .settings:

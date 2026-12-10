@@ -103,4 +103,38 @@ final class WorkspaceLocalDataSource {
 
     return result
   }
+
+  func setVcsRootPath(id: UUID, path: String) async throws -> WorkspaceDTO? {
+    let request = _fetchOneByIdRequest(id: id)
+    var result: WorkspaceDTO?
+
+    try await context.perform { [weak context] in
+      guard let doc = try context?.fetch(request).first else { return }
+      doc.vcsRootPath = path
+      doc.updatedAt = Date()
+      if context?.hasChanges == true {
+        try context?.save()
+      }
+      result = doc.toDTO()
+    }
+
+    return result
+  }
+
+  func setVcsLastCommittedContentHash(id: UUID, hash: String?) async throws -> WorkspaceDTO? {
+    let request = _fetchOneByIdRequest(id: id)
+    var result: WorkspaceDTO?
+
+    try await context.perform { [weak context] in
+      guard let doc = try context?.fetch(request).first else { return }
+      doc.vcsLastCommittedContentHash = hash
+      doc.updatedAt = Date()
+      if context?.hasChanges == true {
+        try context?.save()
+      }
+      result = doc.toDTO()
+    }
+
+    return result
+  }
 }

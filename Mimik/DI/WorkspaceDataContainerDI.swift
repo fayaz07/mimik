@@ -55,6 +55,16 @@ extension Container {
     }
   }
 
+  var workspaceVcsUsecase: Factory<WorkspaceVcsUsecase> {
+    self {
+      WorkspaceVcsUsecase(
+        workspaceRepository: self.workspaceRepository(),
+        exportUsecase: self.exportWorkspaceUsecase(),
+        snapshotRepository: self.workspaceSnapshotRepository()
+      )
+    }
+  }
+
   var importWorkspaceUsecase: Factory<ImportWorkspaceUsecase> {
     self {
       ImportWorkspaceUsecase(

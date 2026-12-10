@@ -121,6 +121,136 @@ final class WorkspaceSnapshotLocalDataSource {
     return dto
   }
 
+  /// Replaces translation content in an existing workspace from a repo snapshot (same IDs as the JSON).
+  func replaceWorkspaceFromSnapshot(
+    workspaceId: UUID,
+    _ snapshot: WorkspaceSnapshotFile
+  ) async throws -> WorkspaceDTO {
+    guard snapshot.workspace.id == workspaceId else {
+      throw WorkspaceSnapshotError.importFailed(
+        "The repository backup belongs to a different workspace."
+      )
+    }
+    try snapshot.validateForImport()
+
+    var dto: WorkspaceDTO?
+
+    try await context.perform { [weak self] in
+      guard let context = self?.context else { return }
+
+      let workspaceRequest = NSFetchRequest<WorkspaceEntity>(entityName: "WorkspaceEntity")
+      workspaceRequest.predicate = NSPredicate(format: "id == %@", workspaceId as CVarArg)
+      guard let workspace = try context.fetch(workspaceRequest).first else {
+        throw WorkspaceSnapshotError.importFailed("Workspace not found.")
+      }
+
+      try Self.deleteWorkspaceContent(workspaceId: workspaceId, in: context)
+
+      workspace.name = snapshot.workspace.name
+      workspace.desc = snapshot.workspace.description
+      workspace.defLang = snapshot.workspace.defaultLanguageCode
+      workspace.updatedAt = snapshot.workspace.updatedAt
+      workspace.lastAccessed = Date()
+
+      for lang in snapshot.languages {
+        let entity = WorkspaceLangEntity(context: context)
+        entity.id = lang.id
+        entity.workspaceId = workspaceId
+        entity.code = lang.code
+        entity.active = lang.active
+        entity.author = lang.author
+        entity.createdAt = lang.createdAt
+        entity.updatedAt = lang.updatedAt
+      }
+
+      for app in snapshot.apps {
+        let entity = AppEntity(context: context)
+        entity.id = app.id
+        entity.workspaceId = workspaceId
+        entity.name = app.name
+        entity.desc = app.description
+        entity.appPlatformId = app.platformId
+        entity.createdAt = app.createdAt
+        entity.updatedAt = app.updatedAt
+        entity.lastAccessed = app.lastAccessed
+      }
+
+      for group in Self.sortGroupsForInsert(snapshot.translationGroups) {
+        let entity = TranslationGroupEntity(context: context)
+        entity.id = group.id
+        entity.workspaceId = workspaceId
+        entity.key = group.key
+        entity.parentGroupId = group.parentGroupId
+        entity.createdAt = group.createdAt
+        entity.updatedAt = group.updatedAt
+      }
+
+      for key in snapshot.translationKeys {
+        let entity = TranslationKeyEntity(context: context)
+        entity.id = key.id
+        entity.workspaceId = workspaceId
+        entity.key = key.key
+        entity.author = key.author
+        entity.groupId = key.groupId
+        entity.createdAt = key.createdAt
+        entity.updatedAt = key.updatedAt
+        entity.excludedAppsArray = key.excludedAppIds
+      }
+
+      for value in snapshot.translationValues {
+        let entity = TranslationValueEntity(context: context)
+        entity.id = value.id
+        entity.keyId = value.keyId
+        entity.lang = value.languageCode
+        entity.value = value.value
+        entity.approved = value.approved
+        entity.approvedBy = value.approvedBy
+        entity.translatedBy = value.translatedBy
+        entity.appId = value.appId
+        entity.createdAt = value.createdAt
+        entity.updatedAt = value.updatedAt
+      }
+
+      try context.save()
+      dto = workspace.toDTO()
+    }
+
+    guard let dto else {
+      throw WorkspaceSnapshotError.importFailed("Couldn't apply the repository backup to this workspace.")
+    }
+    return dto
+  }
+
+  private static func deleteWorkspaceContent(
+    workspaceId: UUID,
+    in context: NSManagedObjectContext
+  ) throws {
+    let keysRequest = NSFetchRequest<TranslationKeyEntity>(entityName: "TranslationKeyEntity")
+    keysRequest.predicate = NSPredicate(format: "workspaceId == %@", workspaceId as CVarArg)
+    let keys = try context.fetch(keysRequest)
+    let keyIds = keys.compactMap(\.id)
+
+    if !keyIds.isEmpty {
+      let valuesRequest = NSFetchRequest<TranslationValueEntity>(entityName: "TranslationValueEntity")
+      valuesRequest.predicate = NSPredicate(format: "keyId IN %@", keyIds)
+      try context.fetch(valuesRequest).forEach { context.delete($0) }
+    }
+
+    keys.forEach { context.delete($0) }
+
+    let groupsRequest = NSFetchRequest<TranslationGroupEntity>(entityName: "TranslationGroupEntity")
+    groupsRequest.predicate = NSPredicate(format: "workspaceId == %@", workspaceId as CVarArg)
+    try context.fetch(groupsRequest).forEach { context.delete($0) }
+
+    let appsRequest = NSFetchRequest<AppEntity>(entityName: "AppEntity")
+    appsRequest.predicate = NSPredicate(format: "workspaceId == %@", workspaceId as CVarArg)
+    try context.fetch(appsRequest).forEach { context.delete($0) }
+
+    let langsRequest = NSFetchRequest<WorkspaceLangEntity>(entityName: "WorkspaceLangEntity")
+    langsRequest.predicate = NSPredicate(format: "workspaceId == %@", workspaceId as CVarArg)
+    try context.fetch(langsRequest).forEach { context.delete($0) }
+  }
+
   private static func sortGroupsForInsert(
     _ groups: [WorkspaceTranslationGroupExportRecord]
   ) -> [WorkspaceTranslationGroupExportRecord] {

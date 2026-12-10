@@ -14,6 +14,8 @@ protocol WorkspaceRepository {
   func findByName(name: String) async throws -> [WorkspaceEntity]
   func saveAccessTime(id: UUID) async throws
   func switchDefaultLang(id: UUID, lang: String) async throws -> WorkspaceDTO?
+  func setVcsRootPath(id: UUID, path: String) async throws -> WorkspaceDTO?
+  func setVcsLastCommittedContentHash(id: UUID, hash: String?) async throws -> WorkspaceDTO?
 }
 
 final class WorkspaceRepositoryImpl: WorkspaceRepository {
@@ -57,5 +59,13 @@ final class WorkspaceRepositoryImpl: WorkspaceRepository {
     }
 
     return try await localSource.switchDefaultLang(id: id, lang: lang)
+  }
+
+  func setVcsRootPath(id: UUID, path: String) async throws -> WorkspaceDTO? {
+    try await localSource.setVcsRootPath(id: id, path: path)
+  }
+
+  func setVcsLastCommittedContentHash(id: UUID, hash: String?) async throws -> WorkspaceDTO? {
+    try await localSource.setVcsLastCommittedContentHash(id: id, hash: hash)
   }
 }

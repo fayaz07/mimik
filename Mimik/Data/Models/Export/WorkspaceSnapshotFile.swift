@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct WorkspaceSnapshotFile: Codable, Sendable {
+struct WorkspaceSnapshotFile: Codable, Sendable, Equatable {
   let schemaVersion: Int
   let format: String
   let exportedAt: Date
@@ -17,7 +17,19 @@ struct WorkspaceSnapshotFile: Codable, Sendable {
   let translationValues: [WorkspaceTranslationValueExportRecord]
 }
 
-struct WorkspaceExportRecord: Codable, Sendable {
+extension WorkspaceSnapshotFile {
+  /// Same workspace payload; ignores export timestamp noise in Git commits.
+  func equalsIgnoringExportTimestamp(_ other: WorkspaceSnapshotFile) -> Bool {
+    workspace == other.workspace
+      && languages == other.languages
+      && apps == other.apps
+      && translationGroups == other.translationGroups
+      && translationKeys == other.translationKeys
+      && translationValues == other.translationValues
+  }
+}
+
+struct WorkspaceExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let name: String
   let description: String
@@ -27,7 +39,7 @@ struct WorkspaceExportRecord: Codable, Sendable {
   let lastAccessed: Date
 }
 
-struct WorkspaceLanguageExportRecord: Codable, Sendable {
+struct WorkspaceLanguageExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let code: String
   let active: Bool
@@ -36,7 +48,7 @@ struct WorkspaceLanguageExportRecord: Codable, Sendable {
   let updatedAt: Date
 }
 
-struct WorkspaceAppExportRecord: Codable, Sendable {
+struct WorkspaceAppExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let name: String
   let description: String
@@ -46,7 +58,7 @@ struct WorkspaceAppExportRecord: Codable, Sendable {
   let lastAccessed: Date
 }
 
-struct WorkspaceTranslationGroupExportRecord: Codable, Sendable {
+struct WorkspaceTranslationGroupExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let key: String
   let parentGroupId: UUID?
@@ -54,7 +66,7 @@ struct WorkspaceTranslationGroupExportRecord: Codable, Sendable {
   let updatedAt: Date
 }
 
-struct WorkspaceTranslationKeyExportRecord: Codable, Sendable {
+struct WorkspaceTranslationKeyExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let key: String
   let author: String
@@ -64,7 +76,7 @@ struct WorkspaceTranslationKeyExportRecord: Codable, Sendable {
   let updatedAt: Date
 }
 
-struct WorkspaceTranslationValueExportRecord: Codable, Sendable {
+struct WorkspaceTranslationValueExportRecord: Codable, Sendable, Equatable {
   let id: UUID
   let keyId: UUID
   let languageCode: String
@@ -105,6 +117,14 @@ enum WorkspaceSnapshotCodec {
       throw WorkspaceSnapshotError.invalidUTF8
     }
     return text
+  }
+
+  static func encodeValue<T: Encodable>(_ value: T) throws -> Data {
+    try encoder.encode(value)
+  }
+
+  static func decodeValue<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    try decoder.decode(type, from: data)
   }
 }
 

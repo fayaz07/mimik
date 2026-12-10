@@ -48,6 +48,8 @@
         <attribute name="lastAccessed" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String" defaultValueString=""/>
         <attribute name="updatedAt" attributeType="Date" defaultDateTimeInterval="785398260" usesScalarValueType="NO"/>
+        <attribute name="vcsRootPath" optional="YES" attributeType="String"/>
+        <attribute name="vcsLastCommittedContentHash" optional="YES" attributeType="String"/>
     </entity>
     <entity name="WorkspaceLangEntity" representedClassName="WorkspaceLangEntity" syncable="YES" codeGenerationType="class">
         <attribute name="active" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES"/>

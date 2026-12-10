@@ -10,6 +10,11 @@ protocol WorkspaceSnapshotRepository {
     _ snapshot: WorkspaceSnapshotFile,
     resolvedName: String
   ) async throws -> WorkspaceDTO
+
+  func replaceWorkspaceFromSnapshot(
+    workspaceId: UUID,
+    snapshot: WorkspaceSnapshotFile
+  ) async throws -> WorkspaceDTO
 }
 
 final class WorkspaceSnapshotRepositoryImpl: WorkspaceSnapshotRepository {
@@ -24,5 +29,12 @@ final class WorkspaceSnapshotRepositoryImpl: WorkspaceSnapshotRepository {
     resolvedName: String
   ) async throws -> WorkspaceDTO {
     try await localSource.importSnapshot(snapshot, resolvedName: resolvedName)
+  }
+
+  func replaceWorkspaceFromSnapshot(
+    workspaceId: UUID,
+    snapshot: WorkspaceSnapshotFile
+  ) async throws -> WorkspaceDTO {
+    try await localSource.replaceWorkspaceFromSnapshot(workspaceId: workspaceId, snapshot)
   }
 }

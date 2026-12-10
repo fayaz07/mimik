@@ -15,6 +15,10 @@ struct WorkspaceDTO: Identifiable, Sendable, Hashable {
   let createdAt: Date
   let updatedAt: Date
   let lastAccessed: Date
+  /// Absolute path to the on-disk project folder used for Git (if configured).
+  let vcsRootPath: String?
+  /// Last `contentHash` written to the Git repo (skips redundant exports when unchanged).
+  let vcsLastCommittedContentHash: String?
 }
 
 extension WorkspaceEntity {
@@ -26,7 +30,9 @@ extension WorkspaceEntity {
       defLang: defLang ?? "",
       createdAt: createdAt!,
       updatedAt: updatedAt ?? createdAt!,
-      lastAccessed: lastAccessed!
+      lastAccessed: lastAccessed!,
+      vcsRootPath: vcsRootPath,
+      vcsLastCommittedContentHash: vcsLastCommittedContentHash
     )
   }
 }
