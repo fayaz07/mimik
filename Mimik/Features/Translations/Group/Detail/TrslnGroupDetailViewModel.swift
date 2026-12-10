@@ -14,6 +14,7 @@ class TrslnGroupDetailViewModel {
   private let langUsecase: AddLanguageUsecase
   private let valueUsecase: TranslationValueUsecase
   private let listAppsUsecase: ListWorkspaceAppsUsecase
+  private let aiTranslationUsecase: AITranslationUsecase
 
   init(
     detailUsecase: TranslationGroupDetailUsecase,
@@ -21,17 +22,20 @@ class TrslnGroupDetailViewModel {
     langUsecase: AddLanguageUsecase,
     valueUsecase: TranslationValueUsecase,
     listAppsUsecase: ListWorkspaceAppsUsecase,
+    aiTranslationUsecase: AITranslationUsecase,
   ) {
     self.detailUsecase = detailUsecase
     self.getWorkspaceUsecase = getWorkspaceUsecase
     self.langUsecase = langUsecase
     self.valueUsecase = valueUsecase
     self.listAppsUsecase = listAppsUsecase
+    self.aiTranslationUsecase = aiTranslationUsecase
   }
 
   var childGroups: ViewState<[TranslationGroupDTO]> = .loading()
   var keys: ViewState<[KeyListItem]> = .loading()
   var workspaceApps: ViewState<[WSAppDTO]> = .loading()
+  var bulkAITranslateResult: ViewState<String> = .idle()
 
   /// Loads the direct subgroups and keys that live inside `groupId`, plus
   /// enough language/value data to show each key's default-language
@@ -90,6 +94,35 @@ class TrslnGroupDetailViewModel {
           childGroups = .failure(error: "Failed to load subgroups for this group")
           keys = .failure(error: "Failed to load keys for this group")
           workspaceApps = .failure(error: "Failed to load this workspace's apps")
+        }
+      }
+    }
+  }
+
+  func bulkTranslateWithAI(
+    workspaceId: UUID,
+    groupId: UUID,
+    mode: AITranslationFillMode
+  ) {
+    bulkAITranslateResult = .loading()
+    Task {
+      do {
+        let result = try await aiTranslationUsecase.translateAndSaveGroup(
+          workspaceId: workspaceId,
+          groupId: groupId,
+          mode: mode
+        )
+        await MainActor.run {
+          bulkAITranslateResult = .success(
+            data: "Translated \(result.translatedCount) string(s). Skipped \(result.skippedCount)."
+          )
+        }
+        load(groupId: groupId, workspaceId: workspaceId)
+      } catch {
+        await MainActor.run {
+          bulkAITranslateResult = .failure(
+            error: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+          )
         }
       }
     }

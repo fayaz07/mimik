@@ -52,13 +52,34 @@ struct EditTranslationsScreen: View {
   }
 
   private var loading: Bool {
-    viewModel.saveResult.loading
+    viewModel.saveResult.loading || viewModel.aiTranslateResult.loading
+  }
+
+  private var aiConfigured: Bool {
+    MimikTranslationAIPreferences.isConfigured
   }
 
   var body: some View {
     ZStack {
       VStack(spacing: 0) {
         headerBar
+
+        if let aiMessage = viewModel.aiTranslateResult.data, !viewModel.aiTranslateResult.loading {
+          Text(aiMessage)
+            .foregroundColor(AppColors.primaryStart)
+            .font(.caption)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+        }
+        if viewModel.aiTranslateResult.hasError {
+          Text(viewModel.aiTranslateResult.error ?? "AI translate failed.")
+            .foregroundColor(.red)
+            .font(.caption)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+        }
 
         if viewModel.saveResult.hasError {
           Text(
@@ -134,6 +155,29 @@ struct EditTranslationsScreen: View {
       .disabled(loading)
 
       Spacer()
+
+      if aiConfigured {
+        Menu {
+          Button("Fill missing languages") {
+            viewModel.translateWithAI(
+              workspaceId: workspaceId,
+              keyName: currentKey.key,
+              mode: .missingOnly
+            )
+          }
+          Button("Retranslate all languages") {
+            viewModel.translateWithAI(
+              workspaceId: workspaceId,
+              keyName: currentKey.key,
+              mode: .allTargets
+            )
+          }
+        } label: {
+          Label("AI Translate", systemImage: "sparkles")
+        }
+        .menuStyle(.borderlessButton)
+        .disabled(loading)
+      }
 
       Button("Cancel") { nav.pop() }
         .buttonStyle(GhostButtonStyle(color: .secondary))

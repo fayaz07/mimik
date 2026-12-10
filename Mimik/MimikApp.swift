@@ -19,5 +19,9 @@ struct MimikApp: App {
       AppNavigationView()
         .environmentObject(navRouter)
     }
+
+    Settings {
+      TranslationAISettingsView()
+    }
   }
 }

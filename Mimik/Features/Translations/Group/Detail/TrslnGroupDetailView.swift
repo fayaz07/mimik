@@ -175,10 +175,41 @@ struct TrslnGroupDetailView: View {
           onBreadcrumbTap: onBreadcrumbTap,
           onRenamed: onGroupRenamed,
           onDeleted: onGroupDeleted,
+          onAITranslateMissing: {
+            viewModel.bulkTranslateWithAI(
+              workspaceId: workspaceId,
+              groupId: currentGroup.id,
+              mode: .missingOnly
+            )
+          },
+          onAITranslateAll: {
+            viewModel.bulkTranslateWithAI(
+              workspaceId: workspaceId,
+              groupId: currentGroup.id,
+              mode: .allTargets
+            )
+          },
+          aiTranslateLoading: viewModel.bulkAITranslateResult.loading,
           allApps: viewModel.workspaceApps.data ?? [],
           selectedApp: selectedAppFilter,
           onSelectApp: { selectedAppFilter = $0 }
         )
+
+        if let message = viewModel.bulkAITranslateResult.data,
+           !viewModel.bulkAITranslateResult.loading {
+          Text(message)
+            .font(.caption)
+            .foregroundStyle(AppColors.primaryStart)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+        if viewModel.bulkAITranslateResult.hasError {
+          Text(viewModel.bulkAITranslateResult.error ?? "AI translate failed.")
+            .font(.caption)
+            .foregroundStyle(AppColors.danger)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
 
         SectionHeaderView(title: "Groups", icon: "folder.fill", count: viewModel.childGroups.data?.count)
         GroupsSectionView(

@@ -15,7 +15,8 @@ extension Container {
         getWorkspaceUsecase: self.getUsecase(),
         langUsecase: self.addLangUsecase(),
         valueUsecase: self.trslnValueUsecase(),
-        listAppsUsecase: self.listWorkspaceAppsUsecase()
+        listAppsUsecase: self.listWorkspaceAppsUsecase(),
+        aiTranslationUsecase: self.aiTranslationUsecase()
       )
     }
   }
@@ -26,7 +27,8 @@ extension Container {
         getWorkspaceUsecase: self.getUsecase(),
         langUsecase: self.addLangUsecase(),
         valueUsecase: self.trslnValueUsecase(),
-        listAppsUsecase: self.listWorkspaceAppsUsecase()
+        listAppsUsecase: self.listWorkspaceAppsUsecase(),
+        aiTranslationUsecase: self.aiTranslationUsecase()
       )
     }
   }

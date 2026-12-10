@@ -29,13 +29,14 @@ class TranslationValueUsecase {
     keyId: UUID,
     lang: String,
     value: String,
+    translatedBy: String = "{}",
     appId: UUID? = nil
   ) async throws -> TranslationValueDTO {
     return try await repo.upsertValue(
       keyId: keyId,
       lang: lang,
       value: value,
-      translatedBy: "{}",
+      translatedBy: translatedBy,
       appId: appId
     )
   }

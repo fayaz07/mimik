@@ -18,6 +18,9 @@ struct GroupBreadcrumb : View {
   var onBreadcrumbTap: (String) -> Void = { _ in }
   var onRenamed: (TranslationGroupDTO) -> Void = { _ in }
   var onDeleted: () -> Void = {}
+  var onAITranslateMissing: () -> Void = {}
+  var onAITranslateAll: () -> Void = {}
+  var aiTranslateLoading: Bool = false
 
   /// Lets the Keys section below be scoped to one app at a time - "show me
   /// only what the Driver app actually ships with" - rather than having to
@@ -86,6 +89,26 @@ struct GroupBreadcrumb : View {
     ) {
       if !allApps.isEmpty {
         appFilterPicker
+      }
+
+      if MimikTranslationAIPreferences.isConfigured {
+        Menu {
+          Button("Fill missing in this group") {
+            onAITranslateMissing()
+          }
+          Button("Retranslate all in this group") {
+            onAITranslateAll()
+          }
+        } label: {
+          if aiTranslateLoading {
+            ProgressView()
+              .controlSize(.small)
+          } else {
+            Label("AI Translate", systemImage: "sparkles")
+          }
+        }
+        .menuStyle(.borderlessButton)
+        .disabled(aiTranslateLoading)
       }
 
       // Rename/Delete act on the current group itself, so they only make

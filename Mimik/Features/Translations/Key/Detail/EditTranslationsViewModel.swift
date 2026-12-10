@@ -13,17 +13,20 @@ class EditTranslationsViewModel {
   private let langUsecase: AddLanguageUsecase
   private let valueUsecase: TranslationValueUsecase
   private let listAppsUsecase: ListWorkspaceAppsUsecase
+  private let aiTranslationUsecase: AITranslationUsecase
 
   init(
     getWorkspaceUsecase: GetWorkspaceUsecase,
     langUsecase: AddLanguageUsecase,
     valueUsecase: TranslationValueUsecase,
     listAppsUsecase: ListWorkspaceAppsUsecase,
+    aiTranslationUsecase: AITranslationUsecase,
   ) {
     self.getWorkspaceUsecase = getWorkspaceUsecase
     self.langUsecase = langUsecase
     self.valueUsecase = valueUsecase
     self.listAppsUsecase = listAppsUsecase
+    self.aiTranslationUsecase = aiTranslationUsecase
   }
 
   var languages: ViewState<[WSLangDTO]> = .loading()
@@ -43,6 +46,7 @@ class EditTranslationsViewModel {
   private var originalOverrideKeys: Set<OverrideKey> = []
 
   var saveResult: ViewState<String> = .idle()
+  var aiTranslateResult: ViewState<String> = .idle()
 
   @Published @ObservationIgnored var saveEvent: ViewEvent<AddTranslationEvents> = .none()
 
@@ -137,6 +141,49 @@ class EditTranslationsViewModel {
         await MainActor.run {
           self.languages = .failure(error: "Failed to load languages for this workspace")
           self.workspaceApps = .failure(error: "Failed to load this workspace's apps")
+        }
+      }
+    }
+  }
+
+  func translateWithAI(
+    workspaceId: UUID,
+    keyName: String,
+    mode: AITranslationFillMode
+  ) {
+    guard let langs = languages.data else { return }
+    let source = values[defaultLang]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard !source.isEmpty else {
+      aiTranslateResult = .failure(error: TranslationAIError.emptySourceText.localizedDescription)
+      return
+    }
+    aiTranslateResult = .loading()
+    Task {
+      do {
+        let proposed = try await aiTranslationUsecase.proposeForKey(
+          workspaceId: workspaceId,
+          keyName: keyName,
+          defaultLangCode: defaultLang,
+          sourceText: source,
+          existingValuesByLang: values,
+          mode: mode
+        )
+        await MainActor.run {
+          for lang in langs where lang.code != defaultLang {
+            if let text = proposed[lang.code] {
+              values[lang.code] = text
+            }
+          }
+          let count = proposed.count
+          aiTranslateResult = count > 0
+            ? .success(data: "Filled \(count) language(s). Review and Save.")
+            : .success(data: "Nothing to translate for the chosen mode.")
+        }
+      } catch {
+        await MainActor.run {
+          aiTranslateResult = .failure(
+            error: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+          )
         }
       }
     }
