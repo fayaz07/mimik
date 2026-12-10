@@ -1,6 +1,6 @@
 # Contributing to Mimik
 
-Mimik is **open source** and entering a **public beta** for developers, translators, and designers who want a local-first alternative to cloud CMS tools. We welcome code, docs, ideas, and bug reports.
+Mimik is **open source** and in a **pre-beta early release**—before a public beta, but real enough to dogfood. Developers, translators, and designers who want a local-first alternative to cloud CMS tools are welcome to try it and report what breaks.
 
 ## Ways to help
 
@@ -10,7 +10,7 @@ Mimik is **open source** and entering a **public beta** for developers, translat
 | **Translation AI** | Ollama prompts, new providers (OpenAI-compatible APIs), batch performance |
 | **Docs & marketing** | README, shot lists, demo videos, comparison with alternatives |
 | **QA** | Repro steps, edge cases (many languages, large workspaces, merge conflicts) |
-| **Future ideas** | Windows/Linux clients, more export formats (after macOS beta)—nothing started yet |
+| **Future ideas** | Windows/Linux clients, more export formats (likely after beta)—nothing started yet |
 
 Not sure where to start? Open a **[help wanted](https://github.com/fayaz07/mimik/issues/new?template=help_wanted.md)** issue or say hi in your PR description.
 
@@ -53,4 +53,4 @@ Be direct, kind, and constructive. We’re building tools for teams who ship app
 
 ## License
 
-Confirm license with maintainers before assuming redistribution terms; beta builds are distributed from this repository and CI artifacts.
+Confirm license with maintainers before assuming redistribution terms; early builds are distributed from this repository and CI artifacts.

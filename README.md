@@ -28,9 +28,15 @@
 
 You work in your **default language**, track progress per key, optionally **translate with local [Ollama](https://ollama.com)** (app-wide, temperature 0), and **sync via Git** when you collaborate. Data stays on your Mac—Core Data plus per-workspace files under `~/Documents/Mimik/Workspaces/`.
 
-**Beta · macOS only.** Everything lives in this SwiftUI repo today; other platforms are not in progress.
+**Pre-beta · macOS only.** This is an early release *before* a public beta: main workflows exist, but UX, edge cases, and APIs will still move. Everything lives in this SwiftUI repo today; other platforms are not in progress.
 
-**Contributors welcome:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) · [Issues](https://github.com/fayaz07/mimik/issues) · [Help wanted](.github/ISSUE_TEMPLATE/help_wanted.md)
+| Stage | Status |
+|-------|--------|
+| **Now** | Pre-beta early release (you are here) |
+| **Next** | Public beta |
+| **Later** | Stable 1.0 |
+
+**Early testers welcome:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) · [Issues](https://github.com/fayaz07/mimik/issues) · [Help wanted](.github/ISSUE_TEMPLATE/help_wanted.md)
 
 ---
 
@@ -91,7 +97,7 @@ You work in your **default language**, track progress per key, optionally **tran
 - **Version control** — init repo, commit snapshots, sync from remote (ID merge), push
 - **AI translate** — Ollama from **Mimik → Settings → Translation AI**; fill missing or bulk-translate groups
 
-**Roadmap:** more AI providers, review/conflict UX, shared constants—not Windows yet.
+**Roadmap toward beta:** harden core flows, more AI providers, review/conflict UX, shared constants—not Windows yet.
 
 ---
 

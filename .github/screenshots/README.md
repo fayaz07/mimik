@@ -1,6 +1,6 @@
 # Screenshots
 
-Current marketing set: **[beta-2026-12/](beta-2026-12/)** (used in the root README).
+Current screenshot set: **[beta-2026-12/](beta-2026-12/)** (folder date label only; used in the root README).
 
 Regenerate captures:
 
