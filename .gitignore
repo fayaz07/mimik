@@ -12,6 +12,7 @@ xcuserdata/
 *.xccheckout
 *.moved-aside
 DerivedData/
+.derivedData/
 *.hmap
 *.ipa
 *.xcuserstate
@@ -22,4 +23,5 @@ project.xcworkspace/
 
 # Android studio
 .idea/
-
+.qwen
+scripts

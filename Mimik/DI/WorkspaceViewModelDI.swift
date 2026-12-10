@@ -47,4 +47,10 @@ extension Container {
       )
     }
   }
+
+  var wsDashboardViewModel: Factory<WSDashboardViewModel> {
+    self {
+      WSDashboardViewModel(statsUsecase: self.workspaceDashboardStatsUsecase())
+    }
+  }
 }

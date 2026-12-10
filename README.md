@@ -1,57 +1,140 @@
 <p align="center">
-  <img src="https://github.com/fayaz07/mimik/blob/main/Mimik/Assets.xcassets/AppIcon.appiconset/mimik-256.png?raw=true"  />
+  <img src="Mimik/Assets.xcassets/AppIcon.appiconset/mimik-256.png" width="128" height="128" alt="Mimik app icon" />
 </p>
-<p align="center">🚧 Work in progress</p>
-<h2 align="center">Mimik</h2>
 
-An app that will help developers fasten their workflows, simpler for non-developers for changing content. 
+<h1 align="center">Mimik</h1>
 
-**Change once reflect everywhere.** Wondering how? 
+<p align="center"><strong>Open-source macOS translation workspace</strong><br/>Change once, reflect everywhere.</p>
 
-Think about an example of Translations, we use external CMS sites who want us to pay and have limits for content. 
-This app will let you create translations required for your app at once and you can export for all platforms that you own,
-for ex: you might have a mobile app for Android, one for iOS, one for Web each uses different ways to store translations
-Android uses XML, iOS has Localize (key=value), most of the web uses JSON, this might be a headache for developers on large scale.
-Consider a case where you need to remove duplicates, tough right? And think when your app supports 50 or 100 languages, complex right?
-This app will use AI to generate translations, write in English and AI will take care of translating it to rest of the 100 languages, 
-you can selectively filter where this translation might be used too, uncheck some of the apps to save memory and file size,
-all that you can think of.
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#alternatives">Alternatives</a> ·
+  <a href="docs/CONTRIBUTING.md">Contributing</a>
+</p>
 
-### Screenshots
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.36.41 PM.png" />
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.36.46 PM.png" />
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.37.08 PM.png" />
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.37.29 PM.png" />
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.37.34 PM.png" />
-<img src=".github/screenshots/Screenshot 2025-11-27 at 7.37.39 PM.png" />
+---
 
-### Proposed Features
+## About
 
-1. Translations
-2. Constants
-3. API calls
+**Mimik** is a native **macOS** app for managing app strings in one workspace and exporting to each platform’s format:
 
-Want to propose more features? Become a contributor. You are always welcome.
+| Platform | Export |
+|----------|--------|
+| Android | `strings.xml` |
+| iOS | `.strings` |
+| Web / React | JSON |
 
-### Proposed Architecture
+You work in your **default language**, track progress per key, optionally **translate with local [Ollama](https://ollama.com)** (app-wide, temperature 0), and **sync via Git** when you collaborate. Data stays on your Mac—Core Data plus per-workspace files under `~/Documents/Mimik/Workspaces/`.
 
-> Note: Will add a clean arch diagram later
+**Beta · macOS only.** Everything lives in this SwiftUI repo today; other platforms are not in progress.
 
-[Mimik macOS app](https://github.com/fayaz07/mimik) <- [Mimik Engine](https://github.com/fayaz07/libmimik) -> [Mimik Windows app](https://github.com/fayaz07/mimik-windows)
+**Contributors welcome:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) · [Issues](https://github.com/fayaz07/mimik/issues) · [Help wanted](.github/ISSUE_TEMPLATE/help_wanted.md)
 
-[Mimik Engine](https://github.com/fayaz07/libmimik) will act as a shared C++ library between different applications (macOS, Windows...) 
-and will include all the common code that is required for the apps to run. 
+---
 
-I wanted the app to be fully offline, if you ask me why? I wanted the app to be free for all individuals, non-profit and non-commercial use 
-while enterprises(except Thoughtworks), commericals can choose to pay and use the app or claim an exception or I might introduce a different app for them in future. (thinking too big, haha)
+## Screenshots {#screenshots}
 
-### Current Progress
-1. **macOS:** Native SwiftUI app: Basic Setup is done with CoreData and Workspace page is added, waiting for [libmimik](https://github.com/fayaz07/libmimik)'s
-   development on Supported Languages to initiate the Translations feature (I am new to swift and xcode)
-2. **Windows:** Native Windows app: Initial commit
-3. **libmimik:** Initially started with `GoLang`, later found that `cgo` support for later versions of GoLang after 1.23 was abandoned, now the project is setup
-   to run on `C++`(again new to core C++).
+<p align="center"><em>Home — recent workspaces, create &amp; import</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/01-home-recent-workspaces.png" width="88%" alt="Mimik home screen with recent workspaces" />
+</p>
 
-### Plans
-1. Hopeful to complete Translations feature in 3 months. Again it depends on my free time from work.
-   
+<p align="center"><em>Dashboard — coverage, counts, Git &amp; AI status</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/02-workspace-dashboard.png" width="88%" alt="Workspace dashboard with translation stats" />
+</p>
+
+<p align="center"><em>Translations — groups, keys, and progress</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/03-translations-groups.png" width="88%" alt="Translation groups and keys list" />
+</p>
+
+<p align="center"><em>Edit a key — all languages and AI Translate</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/04-translations-edit-key.png" width="88%" alt="Edit translations for a single key" />
+</p>
+
+<p align="center"><em>Languages — active locales and default language</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/05-languages.png" width="88%" alt="Workspace languages" />
+</p>
+
+<p align="center"><em>Per-app customization — overrides and inclusion</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/09-per-app-translation-customization.png" width="88%" alt="Per-app translation overrides" />
+</p>
+
+<p align="center"><em>Version control — local Git, sync, push</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/07-version-control.png" width="88%" alt="Workspace version control" />
+</p>
+
+<p align="center"><em>Translation AI — Ollama (app settings)</em></p>
+<p align="center">
+  <img src=".github/screenshots/beta-2026-12/08-translation-ai-settings.png" width="88%" alt="Translation AI settings with Ollama" />
+</p>
+
+<p align="center"><sub>More captures: <a href=".github/screenshots/beta-2026-12/">beta-2026-12</a></sub></p>
+
+---
+
+## Features {#features}
+
+- **Workspaces** — create, import, backup (`.mimik.json`)
+- **Apps** — multiple targets per workspace; platform-aware export
+- **Languages** — catalog + active locales; default drives AI source
+- **Translations** — nested groups, keys, completion per key
+- **Per-app** — exclude keys from an app; override strings when needed
+- **Export** — XML, `.strings`, JSON
+- **Version control** — init repo, commit snapshots, sync from remote (ID merge), push
+- **AI translate** — Ollama from **Mimik → Settings → Translation AI**; fill missing or bulk-translate groups
+
+**Roadmap:** more AI providers, review/conflict UX, shared constants—not Windows yet.
+
+---
+
+## Alternatives {#alternatives}
+
+| Tool | Mimik difference |
+|------|------------------|
+| [Lokalise](https://lokalise.com/), [Phrase](https://phrase.com/), [Crowdin](https://crowdin.com/) | No required SaaS; native Mac; Git-friendly snapshots |
+| [POEditor](https://poeditor.com/), [Locize](https://locize.com/) | Offline desk app; multi-platform export in one place |
+| Spreadsheets | Structure, exports, VCS, optional local AI |
+| Xcode String Catalogs alone | Same workspace covers Android & web |
+| [Weblate](https://weblate.org/) | Desktop UX; no server to host |
+
+Longer positioning notes: [scripts/BETA_MARKETING_SCRIPT.md](scripts/BETA_MARKETING_SCRIPT.md).
+
+---
+
+## Quick start {#quick-start}
+
+```bash
+git clone https://github.com/fayaz07/mimik.git
+cd mimik
+open Mimik.xcodeproj
+```
+
+Run the **Mimik** scheme (macOS). Requires **Xcode 16+** ([CI](.github/workflows/build.yaml)). Optional: install [Ollama](https://ollama.com), then enable **Translation AI** in app Settings.
+
+---
+
+## Architecture
+
+```
+SwiftUI → Use cases → Repositories → Core Data
+                    ↘ Git + exports on disk
+                    ↘ Ollama (optional)
+```
+
+---
+
+<p align="center">
+  <a href="https://github.com/fayaz07/mimik/issues">Issues</a> ·
+  <a href="docs/CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/fayaz07">@fayaz07</a>
+</p>
+
+<p align="center"><sub>Change once, reflect everywhere.</sub></p>

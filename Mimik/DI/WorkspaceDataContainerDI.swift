@@ -29,6 +29,17 @@ extension Container {
   var getUsecase: Factory<GetWorkspaceUsecase> {
     self { GetWorkspaceUsecase(repo: self.workspaceRepository()) }
   }
+
+  var workspaceDashboardStatsUsecase: Factory<WorkspaceDashboardStatsUsecase> {
+    self {
+      WorkspaceDashboardStatsUsecase(
+        translationRepo: self.trslnRepo(),
+        listAppsUsecase: self.listWorkspaceAppsUsecase(),
+        langUsecase: self.addLangUsecase(),
+        getWorkspaceUsecase: self.getUsecase()
+      )
+    }
+  }
   
   var switchDefLangUsecase: Factory<SwitchDefaultLanguageUsecase> {
     self { SwitchDefaultLanguageUsecase(repo: self.workspaceRepository()) }
