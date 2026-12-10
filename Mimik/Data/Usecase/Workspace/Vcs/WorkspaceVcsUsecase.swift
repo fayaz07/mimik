@@ -25,10 +25,15 @@ final class WorkspaceVcsUsecase {
     return GitCommandRunner.repositoryStatus(rootURL: root)
   }
 
-  func loadRemoteSyncState(for workspace: WorkspaceDTO) async -> GitRemoteSyncState {
+  func loadRemoteSyncState(
+    for workspace: WorkspaceDTO,
+    fetchFromServer: Bool = false
+  ) async -> GitRemoteSyncState {
     let root = WorkspaceVcsPaths.resolveRoot(storedPath: workspace.vcsRootPath, workspace: workspace)
     guard GitCommandRunner.isInsideWorkTree(at: root) else { return .noRemote }
-    _ = try? GitCommandRunner.fetch(at: root)
+    if fetchFromServer {
+      try? GitCommandRunner.fetch(at: root)
+    }
     return GitCommandRunner.remoteSyncState(at: root)
   }
 
@@ -75,59 +80,50 @@ final class WorkspaceVcsUsecase {
     return GitCommandRunner.repositoryStatus(rootURL: root)
   }
 
-  /// Fast-forward from the server, then load repository files into this workspace.
-  func getTeamChanges(for workspace: WorkspaceDTO) async throws -> GitRepositoryStatus {
+  /// Fetches the remote snapshot, merges it with this workspace in Core Data, rewrites the repo, and commits.
+  func syncFromRemote(for workspace: WorkspaceDTO) async throws -> GitRepositoryStatus {
     let root = try repositoryRoot(for: workspace)
     try GitCommandRunner.fetch(at: root)
-    let sync = GitCommandRunner.remoteSyncState(at: root)
-    if sync.needsPickAWinner {
-      throw GitCommandError.syncVersionsDiverged
+    let branch = GitCommandRunner.currentBranch(at: root) ?? "main"
+    guard GitCommandRunner.remoteBranchExists(at: root, branch: branch) else {
+      throw GitCommandError.remoteBranchNotFound
     }
 
-    if case .teamHasUpdates = sync {
-      try GitCommandRunner.pull(at: root)
-    }
-    try await applyRepositorySnapshot(to: workspace, root: root)
-    return GitCommandRunner.repositoryStatus(rootURL: root)
-  }
+    let localSnapshot = try await exportUsecase.exportForRepository(workspaceId: workspace.id)
+    let remoteRevision = "origin/\(branch)"
+    let remoteSnapshot = try WorkspaceRepositorySnapshotIO.loadSnapshot(
+      fromRepositoryRoot: root,
+      gitRevision: remoteRevision
+    )
 
-  func useTeamVersion(for workspace: WorkspaceDTO) async throws -> GitRepositoryStatus {
-    let root = try repositoryRoot(for: workspace)
+    guard remoteSnapshot.workspace.id == workspace.id else {
+      throw GitCommandError.snapshotWorkspaceMismatch
+    }
+
+    let merged = WorkspaceSnapshotMerger.merge(local: localSnapshot, remote: remoteSnapshot)
+    try merged.validateForImport()
+
+    _ = try await snapshotRepository.replaceWorkspaceFromSnapshot(
+      workspaceId: workspace.id,
+      snapshot: merged
+    )
+
     try GitCommandRunner.resetHardToRemote(at: root)
-    try await applyRepositorySnapshot(to: workspace, root: root)
-    return GitCommandRunner.repositoryStatus(rootURL: root)
-  }
 
-  /// Export the app, commit if needed, then overwrite the server copy when histories diverged.
-  func keepMyVersionOnServer(
-    for workspace: WorkspaceDTO,
-    commitMessage: String
-  ) async throws -> GitRepositoryStatus {
-    let root = try repositoryRoot(for: workspace)
-    let plan = try await repositoryExportPlan(workspaceId: workspace.id)
+    let plan = try WorkspaceRepositorySnapshotIO.plan(for: merged)
+    _ = try WorkspaceRepositorySnapshotIO.writeSplitSnapshot(plan: plan, to: root)
+    try GitCommandRunner.stageAll(at: root)
 
-    do {
-      try validateCommitWouldChange(plan: plan, workspace: workspace, root: root)
-      if try WorkspaceRepositorySnapshotIO.writeSplitSnapshot(plan: plan, to: root) {
-        try GitCommandRunner.stageAll(at: root)
-        let author = try MimikAuthorPreferences.identityForCommits()
-        let trimmed = commitMessage.trimmingCharacters(in: .whitespacesAndNewlines)
-        let message = trimmed.isEmpty ? "Update workspace snapshot" : trimmed
-        try GitCommandRunner.commit(at: root, message: message, author: author)
-        try await persistContentHash(workspaceId: workspace.id, plan: plan)
-      }
-    } catch GitCommandError.nothingToCommit {
-      // Latest commit already matches the app; still allow replacing the server below.
+    if try GitCommandRunner.hasStagedOrUnstagedChanges(at: root) {
+      let author = try MimikAuthorPreferences.identityForCommits()
+      try GitCommandRunner.commit(
+        at: root,
+        message: "Sync workspace with remote",
+        author: author
+      )
     }
 
-    try GitCommandRunner.fetch(at: root)
-    let sync = GitCommandRunner.remoteSyncState(at: root)
-    switch sync {
-    case .bothChanged, .teamHasUpdates:
-      try GitCommandRunner.forcePushWithLease(at: root)
-    default:
-      try GitCommandRunner.push(at: root)
-    }
+    try await persistContentHash(workspaceId: workspace.id, plan: plan)
     return GitCommandRunner.repositoryStatus(rootURL: root)
   }
 
@@ -145,17 +141,6 @@ final class WorkspaceVcsUsecase {
 
   func push(workspace: WorkspaceDTO) async throws -> GitRepositoryStatus {
     let root = try repositoryRoot(for: workspace)
-    try GitCommandRunner.fetch(at: root)
-    let sync = GitCommandRunner.remoteSyncState(at: root)
-    if sync.needsPickAWinner {
-      throw GitCommandError.syncVersionsDiverged
-    }
-    if case .teamHasUpdates = sync {
-      throw GitCommandError.failed(
-        command: "push",
-        stderr: "The server has newer saves. Use Get team changes first, or choose which version to keep below."
-      )
-    }
     try GitCommandRunner.push(at: root)
     return GitCommandRunner.repositoryStatus(rootURL: root)
   }

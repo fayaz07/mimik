@@ -154,6 +154,16 @@ enum GitCommandRunner {
     _ = try run(in: rootURL, arguments: ["remote", "remove", "origin"])
   }
 
+  static func remoteBranchExists(
+    at rootURL: URL,
+    remote: String = "origin",
+    branch: String? = nil
+  ) -> Bool {
+    guard isInsideWorkTree(at: rootURL) else { return false }
+    let branchName = branch ?? currentBranch(at: rootURL) ?? "main"
+    return (try? run(in: rootURL, arguments: ["rev-parse", "--verify", "\(remote)/\(branchName)"])) != nil
+  }
+
   private static func hasUpstream(at rootURL: URL, branch: String) -> Bool {
     let out = try? run(in: rootURL, arguments: ["rev-parse", "--abbrev-ref", "\(branch)@{upstream}"])
     guard let out, !out.isEmpty, !out.contains("fatal") else { return false }
@@ -271,6 +281,20 @@ enum GitCommandRunner {
     _ = try run(in: rootURL, arguments: ["pull", "--ff-only", remote, branch])
   }
 
+  static func pullRebase(at rootURL: URL, remote: String = "origin") throws {
+    guard isInsideWorkTree(at: rootURL) else {
+      throw GitCommandError.invalidRepository(rootURL)
+    }
+    guard hasCommits(at: rootURL) else {
+      throw GitCommandError.noCommitsYet
+    }
+    guard remoteURL(at: rootURL, name: remote) != nil else {
+      throw GitCommandError.failed(command: "pull", stderr: "No remote named \"\(remote)\".")
+    }
+    let branch = currentBranch(at: rootURL) ?? "main"
+    _ = try run(in: rootURL, arguments: ["pull", "--rebase", remote, branch])
+  }
+
   static func repositoryStatus(rootURL: URL) -> GitRepositoryStatus {
     let isRepo = isInsideWorkTree(at: rootURL)
     let committed = isRepo ? hasCommits(at: rootURL) : false
@@ -331,6 +355,13 @@ enum GitCommandRunner {
       }
       if err.contains("nothing to commit") {
         throw GitCommandError.nothingToCommit
+      }
+      if err.contains("CONFLICT")
+        || err.contains("could not apply")
+        || err.contains("Merge conflict")
+        || err.contains("fix conflicts")
+      {
+        throw GitCommandError.rebaseConflict(stderr: err)
       }
       throw GitCommandError.failed(command: arguments.joined(separator: " "), stderr: err)
     }

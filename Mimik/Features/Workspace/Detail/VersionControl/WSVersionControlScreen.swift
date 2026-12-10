@@ -14,8 +14,6 @@ struct WSVersionControlScreen: View {
   @State private var viewModel: WSVersionControlViewModel
   @State private var isEditingAuthor = false
   @State private var isEditingRemote = false
-  @State private var confirmUseTeam = false
-  @State private var confirmKeepMine = false
 
   init(data: WorkspaceDTO) {
     self.data = data
@@ -61,9 +59,6 @@ struct WSVersionControlScreen: View {
             if status.remoteOriginURL == nil || isEditingRemote {
               remoteSection(remoteURL: $vm.remoteURL)
             }
-            if viewModel.hasRemoteConfigured, let sync = viewModel.remoteSync {
-              teamSyncSection(sync)
-            }
             commitSection(message: $vm.commitMessage)
             historySection
             editAuthorFooter
@@ -77,22 +72,6 @@ struct WSVersionControlScreen: View {
     .navigationTitle("Version Control — \(data.name)")
     .onAppear {
       viewModel.refresh(workspaceId: data.id)
-    }
-    .alert("Use team version?", isPresented: $confirmUseTeam) {
-      Button("Cancel", role: .cancel) {}
-      Button("Use team version", role: .destructive) {
-        viewModel.useTeamVersion(workspaceId: data.id)
-      }
-    } message: {
-      Text("Your unsaved work in this app will be replaced by the copy on the server.")
-    }
-    .alert("Keep my version?", isPresented: $confirmKeepMine) {
-      Button("Cancel", role: .cancel) {}
-      Button("Replace server", role: .destructive) {
-        viewModel.keepMyVersionOnServer(workspaceId: data.id)
-      }
-    } message: {
-      Text("The server copy will be replaced with what you have in Mimik. Teammates may lose their latest saves.")
     }
   }
 
@@ -108,7 +87,7 @@ struct WSVersionControlScreen: View {
       Spacer()
       if hasGitRepository && isAuthorConfigured {
         Button(action: { viewModel.refresh(workspaceId: data.id) }) {
-          Label("Refresh", systemImage: "arrow.clockwise")
+          Label("Reload", systemImage: "arrow.clockwise")
         }
         .buttonStyle(.bordered)
         .disabled(viewModel.isLoading || viewModel.isSubmitting)
@@ -298,45 +277,6 @@ struct WSVersionControlScreen: View {
     .background(cardBackground)
   }
 
-  private func teamSyncSection(_ sync: GitRemoteSyncState) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Team sync")
-        .font(.headline)
-      Text(sync.summary)
-        .font(.subheadline)
-        .foregroundStyle(sync.needsPickAWinner ? AppColors.danger : .secondary)
-
-      if sync.needsPickAWinner {
-        Text(
-          "Mimik won't merge two backups automatically. Choose one full version — like picking the newest save file, not blending them."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-
-        HFlow(
-          horizontalAlignment: .leading,
-          verticalAlignment: .center,
-          horizontalSpacing: 10,
-          verticalSpacing: 10
-        ) {
-          Button("Use team version…") {
-            confirmUseTeam = true
-          }
-          .buttonStyle(.borderedProminent)
-          .disabled(viewModel.isSubmitting)
-
-          Button("Keep my version…") {
-            confirmKeepMine = true
-          }
-          .buttonStyle(.bordered)
-          .disabled(viewModel.isSubmitting)
-        }
-      }
-    }
-    .padding(16)
-    .background(cardBackground)
-  }
-
   private var editAuthorFooter: some View {
     Button("Change author…") {
       isEditingAuthor = true
@@ -365,27 +305,26 @@ struct WSVersionControlScreen: View {
         horizontalSpacing: 10,
         verticalSpacing: 10
       ) {
-        FilledButton(
-          text: "Save & Commit",
-          loading: viewModel.isSubmitting,
-          onTap: { viewModel.saveAndCommit(workspaceId: data.id) }
-        )
+        Button("Save & Commit") {
+          viewModel.saveAndCommit(workspaceId: data.id)
+        }
+        .buttonStyle(.bordered)
         .disabled(
-          viewModel.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          viewModel.isSubmitting
+            || viewModel.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         )
 
-        Button("Get team changes") {
-          viewModel.getTeamChanges(workspaceId: data.id)
+        Button("Sync from remote") {
+          viewModel.syncFromRemote(workspaceId: data.id)
         }
         .buttonStyle(.bordered)
         .disabled(
           viewModel.isSubmitting
             || !viewModel.hasRemoteConfigured
             || viewModel.status?.hasCommits != true
-            || !canLoadTeamChanges(viewModel.remoteSync)
         )
 
-        Button("Share on server") {
+        Button("Push") {
           viewModel.push(workspaceId: data.id)
         }
         .buttonStyle(.bordered)
@@ -393,13 +332,12 @@ struct WSVersionControlScreen: View {
           viewModel.isSubmitting
             || !viewModel.hasRemoteConfigured
             || viewModel.status?.hasCommits != true
-            || !canShareOnServer(viewModel.remoteSync)
         )
       }
 
       if viewModel.hasRemoteConfigured {
         Text(
-          "Save & Commit updates Git on this Mac. Get team changes loads the server backup into Mimik. Auth uses your system's Git credentials."
+          "Sync from remote combines team changes from Git with your work in this app, updates the project folder, and saves a merge commit. Then use Push. Auth uses your system's Git credentials."
         )
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -460,26 +398,6 @@ struct WSVersionControlScreen: View {
       .background(tint.opacity(0.15))
       .foregroundStyle(tint)
       .clipShape(Capsule())
-  }
-
-  private func canLoadTeamChanges(_ sync: GitRemoteSyncState?) -> Bool {
-    guard let sync else { return false }
-    switch sync {
-    case .teamHasUpdates, .upToDate:
-      return true
-    default:
-      return false
-    }
-  }
-
-  private func canShareOnServer(_ sync: GitRemoteSyncState?) -> Bool {
-    guard let sync else { return false }
-    switch sync {
-    case .youHaveUpdatesToShare, .upToDate, .noUpstream:
-      return true
-    default:
-      return false
-    }
   }
 
   private func banner(text: String, color: Color) -> some View {

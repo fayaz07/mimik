@@ -20,7 +20,6 @@ final class WSVersionControlViewModel {
 
   var workspace: WorkspaceDTO?
   var status: GitRepositoryStatus?
-  var remoteSync: GitRemoteSyncState?
   var commits: [GitCommitSummary] = []
   var commitMessage: String = ""
   var remoteURL: String = ""
@@ -49,7 +48,7 @@ final class WSVersionControlViewModel {
 
   private func scheduleMessageDismiss() -> Task<Void, Never> {
     Task {
-      try? await Task.sleep(for: .seconds(4))
+      try? await Task.sleep(for: .seconds(25))
       guard !Task.isCancelled else { return }
       await MainActor.run {
         successMessage = nil
@@ -94,7 +93,6 @@ final class WSVersionControlViewModel {
       do {
         let ws = try await getWorkspaceUsecase.get(id: workspaceId)
         let repoStatus = await vcsUsecase.loadStatus(for: ws)
-        let sync = await vcsUsecase.loadRemoteSyncState(for: ws)
         let history =
           repoStatus.isGitRepository
           ? await vcsUsecase.listCommits(for: ws)
@@ -102,7 +100,6 @@ final class WSVersionControlViewModel {
         await MainActor.run {
           workspace = ws
           status = repoStatus
-          remoteSync = sync
           commits = history
           remoteURL = repoStatus.remoteOriginURL ?? remoteURL
           errorMessage = nil
@@ -200,6 +197,29 @@ final class WSVersionControlViewModel {
     }
   }
 
+  func syncFromRemote(workspaceId: UUID) {
+    guard let workspace else { return }
+    isSubmitting = true
+    errorMessage = nil
+    successMessage = nil
+    Task {
+      do {
+        let repoStatus = try await vcsUsecase.syncFromRemote(for: workspace)
+        await finishWorkspaceAction(
+          workspaceId: workspaceId,
+          repoStatus: repoStatus,
+          success: "Synced with remote. Your local changes and team changes are merged. Push to share with others."
+        )
+        await MainActor.run { isSubmitting = false }
+      } catch {
+        await MainActor.run {
+          presentError((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+          isSubmitting = false
+        }
+      }
+    }
+  }
+
   func push(workspaceId: UUID) {
     guard let workspace else { return }
     isSubmitting = true
@@ -211,79 +231,7 @@ final class WSVersionControlViewModel {
         await finishWorkspaceAction(
           workspaceId: workspaceId,
           repoStatus: repoStatus,
-          success: "Shared on the server."
-        )
-        await MainActor.run { isSubmitting = false }
-      } catch {
-        await MainActor.run {
-          presentError((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-          isSubmitting = false
-        }
-      }
-    }
-  }
-
-  func getTeamChanges(workspaceId: UUID) {
-    guard let workspace else { return }
-    isSubmitting = true
-    errorMessage = nil
-    successMessage = nil
-    Task {
-      do {
-        let repoStatus = try await vcsUsecase.getTeamChanges(for: workspace)
-        await finishWorkspaceAction(
-          workspaceId: workspaceId,
-          repoStatus: repoStatus,
-          success: "Loaded the team's version into this workspace."
-        )
-        await MainActor.run { isSubmitting = false }
-      } catch {
-        await MainActor.run {
-          presentError((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-          isSubmitting = false
-        }
-      }
-    }
-  }
-
-  func useTeamVersion(workspaceId: UUID) {
-    guard let workspace else { return }
-    isSubmitting = true
-    errorMessage = nil
-    successMessage = nil
-    Task {
-      do {
-        let repoStatus = try await vcsUsecase.useTeamVersion(for: workspace)
-        await finishWorkspaceAction(
-          workspaceId: workspaceId,
-          repoStatus: repoStatus,
-          success: "This workspace now matches the team copy on the server."
-        )
-        await MainActor.run { isSubmitting = false }
-      } catch {
-        await MainActor.run {
-          presentError((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-          isSubmitting = false
-        }
-      }
-    }
-  }
-
-  func keepMyVersionOnServer(workspaceId: UUID) {
-    guard let workspace else { return }
-    isSubmitting = true
-    errorMessage = nil
-    successMessage = nil
-    Task {
-      do {
-        let repoStatus = try await vcsUsecase.keepMyVersionOnServer(
-          for: workspace,
-          commitMessage: commitMessage
-        )
-        await finishWorkspaceAction(
-          workspaceId: workspaceId,
-          repoStatus: repoStatus,
-          success: "Your version is now on the server."
+          success: "Pushed to remote."
         )
         await MainActor.run { isSubmitting = false }
       } catch {
@@ -311,13 +259,11 @@ final class WSVersionControlViewModel {
     success: String
   ) async {
     guard let workspace else { return }
-    let sync = await vcsUsecase.loadRemoteSyncState(for: workspace)
     let history = await vcsUsecase.listCommits(for: workspace)
     let ws = try? await getWorkspaceUsecase.get(id: workspaceId)
     await MainActor.run {
       if let ws { self.workspace = ws }
       status = repoStatus
-      remoteSync = sync
       commits = history
       presentSuccess(success)
     }

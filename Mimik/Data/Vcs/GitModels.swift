@@ -45,7 +45,7 @@ enum GitRemoteSyncState: Equatable, Sendable {
     return false
   }
 
-  var summary: String {
+  func summary(serverStatusVerified: Bool) -> String {
     switch self {
     case .noRemote:
       return "Add a remote to sync with your team."
@@ -54,14 +54,20 @@ enum GitRemoteSyncState: Equatable, Sendable {
     case .noLocalCommits:
       return "Create your first commit before syncing."
     case .upToDate:
-      return "In sync with the server."
+      return serverStatusVerified
+        ? "In sync with the server."
+        : "In sync with the last server check on this Mac."
     case .teamHasUpdates(let behind):
-      return "The team saved \(behind) update\(behind == 1 ? "" : "s") you don't have yet."
+      if serverStatusVerified {
+        return "The team saved \(behind) update\(behind == 1 ? "" : "s") you don't have yet."
+      }
+      return "This Mac may be \(behind) commit\(behind == 1 ? "" : "s") behind — check the server to confirm."
     case .youHaveUpdatesToShare(let ahead):
       return "You have \(ahead) commit\(ahead == 1 ? "" : "s") to share on the server."
     case .bothChanged(let ahead, let behind):
-      return
-        "You and the team both saved changes (\(ahead) yours, \(behind) on the server). Pick which version to keep."
+      return serverStatusVerified
+        ? "You and the team both saved changes (\(ahead) yours, \(behind) on the server). Pick which version to keep."
+        : "Histories may have diverged — check the server, then pick which version to keep."
     }
   }
 }
@@ -76,6 +82,10 @@ enum GitCommandError: LocalizedError {
   case noCommitsYet
   case syncVersionsDiverged
   case snapshotWorkspaceMismatch
+  case nothingToDownloadFromServer
+  case teamAlreadySyncedWithServer
+  case rebaseConflict(stderr: String)
+  case remoteBranchNotFound
 
   var errorDescription: String? {
     switch self {
@@ -97,6 +107,17 @@ enum GitCommandError: LocalizedError {
       return "You and the team both saved different versions. Choose \"Use team version\" or \"Keep my version\" below."
     case .snapshotWorkspaceMismatch:
       return "The backup in the repository doesn't match this workspace."
+    case .nothingToDownloadFromServer:
+      return "There's nothing new to download — share your commits with Share on server."
+    case .teamAlreadySyncedWithServer:
+      return "No new team changes on the server."
+    case .rebaseConflict(let stderr):
+      if stderr.isEmpty {
+        return "Rebase stopped on conflicts. Resolve files in the project folder, then continue in Terminal or your Git app."
+      }
+      return "Rebase stopped on conflicts. Resolve in the project folder (Show in Finder), then continue in Terminal.\n\n\(stderr)"
+    case .remoteBranchNotFound:
+      return "The server doesn't have this branch yet. Push once, then you can sync from remote."
     }
   }
 }
