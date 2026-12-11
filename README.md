@@ -111,8 +111,6 @@ You work in your **default language**, track progress per key, optionally **tran
 | Xcode String Catalogs alone | Same workspace covers Android & web |
 | [Weblate](https://weblate.org/) | Desktop UX; no server to host |
 
-Longer positioning notes: [scripts/BETA_MARKETING_SCRIPT.md](scripts/BETA_MARKETING_SCRIPT.md).
-
 ---
 
 ## Quick start {#quick-start}

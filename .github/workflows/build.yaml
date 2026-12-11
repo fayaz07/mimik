@@ -1,4 +1,5 @@
 name: Build macOS App and Upload DMG
+run-name: mimik-${{ github.run_number }} · ${{ github.event.head_commit.timestamp }} · ${{ github.sha }}
 permissions:
   contents: read
 
@@ -79,17 +80,16 @@ jobs:
             -format UDZO \
             mimik.dmg
 
-      # 7. Delete Previous Artifacts
-      - name: Delete Previous Artifacts
-        uses: geekyeggo/delete-artifact@v4
-        with:
-          name: macos-build
-          failOnError: false
+      - name: Artifact label (date + commit)
+        id: artifact
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          DATE_UTC=$(date -u +%Y-%m-%d)
+          echo "name=mimik-dmg-${DATE_UTC}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
-      # 8. Upload new DMG artifact
       - name: Upload DMG Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: macos-build
+          name: ${{ steps.artifact.outputs.name }}
           path: mimik.dmg
-          retention-days: 7
+          retention-days: 14
