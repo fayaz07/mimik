@@ -1,13 +1,17 @@
 name: Build macOS App and Upload DMG
-run-name: mimik-${{ github.run_number }} · ${{ github.event.head_commit.timestamp }} · ${{ github.sha }}
-permissions:
-  contents: read
+run-name: mimik-${{ github.run_number }} · ${{ github.ref_name }} · ${{ github.sha }}
 
 on:
   push:
     branches: [ "main" ]
-  pull_request: 
+    tags:
+      - "pre-beta*"
+  pull_request:
   workflow_dispatch:
+
+# Default read-only; release job escalates when publishing a tag.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -15,14 +19,11 @@ jobs:
     environment: dev
 
     steps:
-      # 1. Checkout
       - uses: actions/checkout@v4
 
-      # 2. Select Xcode (optional)
       - name: Select Xcode
         run: sudo xcode-select -switch /Applications/Xcode.app
 
-      # 3. Generate ExportOptions.plist dynamically using secrets
       - name: Generate ExportOptions.plist
         run: |
           cat <<EOF > ExportOptions.plist
@@ -51,7 +52,6 @@ jobs:
           </plist>
           EOF
 
-      # 4. Build App + Archive
       - name: Build macOS App
         run: |
           xcodebuild \
@@ -60,7 +60,6 @@ jobs:
             -archivePath build/App.xcarchive \
             archive
 
-      # 5. Export the archive using generated plist
       - name: Export App
         run: |
           xcodebuild -exportArchive \
@@ -68,7 +67,6 @@ jobs:
             -exportPath build/export \
             -exportOptionsPlist ExportOptions.plist
 
-      # 6. Create DMG
       - name: Create DMG
         run: |
           mkdir dmg
@@ -93,3 +91,43 @@ jobs:
           name: ${{ steps.artifact.outputs.name }}
           path: mimik.dmg
           retention-days: 14
+
+      - name: Stash DMG for release job
+        if: startsWith(github.ref, 'refs/tags/pre-beta')
+        uses: actions/upload-artifact@v4
+        with:
+          name: mimik-release-dmg
+          path: mimik.dmg
+          retention-days: 1
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/pre-beta')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download DMG
+        uses: actions/download-artifact@v4
+        with:
+          name: mimik-release-dmg
+
+      - name: Publish pre-beta GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Mimik ${{ github.ref_name }}
+          prerelease: true
+          make_latest: true
+          generate_release_notes: true
+          files: mimik.dmg
+          body: |
+            Pre-beta macOS build. See the [README](https://github.com/${{ github.repository }}) for stage and expectations.
+
+            **Install:** download `mimik.dmg`, open, drag Mimik to Applications.
+
+            Stable asset URL for this tag:
+            `https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/mimik.dmg`
